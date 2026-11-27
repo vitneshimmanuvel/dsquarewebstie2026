@@ -204,8 +204,11 @@ const CustomerPortal: React.FC = () => {
              {/* Project Banner Card */}
              <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col md:flex-row gap-6 items-start animate-fade-in-up">
                 <img 
-                  src={project.thumbnail || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80'} 
+                  src={project.thumbnail || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'} 
                   alt={project.name} 
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
+                  }}
                   className="w-full md:w-56 h-36 object-cover rounded-xl shadow-md shrink-0"
                 />
                 <div className="flex-1 w-full space-y-4">
@@ -582,6 +585,9 @@ const CustomerPortal: React.FC = () => {
                             <div key={idx} className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-lg transition-all">
                                <img 
                                  src={img} 
+                                 onError={(e) => {
+                                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
+                                 }}
                                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
                                  alt={`Site Progress ${idx}`} 
                                />

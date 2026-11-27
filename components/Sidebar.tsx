@@ -10,7 +10,8 @@ import {
   LogOut,
   PieChart,
   Bell,
-  MessageSquare
+  MessageSquare,
+  Globe
 } from 'lucide-react';
 import { UserRole } from '../types';
 
@@ -108,6 +109,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                   <NavItem path="/app/workforce" icon={Users} label="Workforce" />
                   <NavItem path="/app/finance" icon={IndianRupee} label="Financials" />
                   <NavItem path="/app/testimonials" icon={MessageSquare} label="Testimonials" />
+                  <NavItem path="/app/website-manager" icon={Globe} label="Website CMS" />
                 </>
               )}
 

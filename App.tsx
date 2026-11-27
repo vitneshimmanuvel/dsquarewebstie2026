@@ -20,6 +20,7 @@ import ProjectsPage from './components/ProjectsPage';
 import ContactPage from './components/ContactPage';
 import GetQuotePage from './components/GetQuotePage';
 import TestimonialsManager from './components/TestimonialsManager';
+import WebsiteManager from './components/WebsiteManager';
 import { ProjectProvider } from './ProjectContext';
 import { NotificationProvider, useNotifications } from './NotificationContext';
 import { DataProvider } from './DataContext';
@@ -503,6 +504,7 @@ const AppContent: React.FC = () => {
           <Route path="/app/documents" element={<DocumentManager />} />
           <Route path="/app/notifications" element={<NotificationsPage />} />
           <Route path="/app/testimonials" element={<TestimonialsManager />} />
+          <Route path="/app/website-manager" element={<WebsiteManager />} />
         </Route>
         
         <Route path="*" element={<Navigate to="/" replace />} />

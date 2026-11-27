@@ -4,7 +4,8 @@ import { MATERIAL_SPECS, MaterialOptionGroup } from '../constants';
 import { 
   Calculator, Check, ArrowRight, Shield, Sparkles, Building2, 
   Home, Hammer, Layers, CheckCircle2, Phone, Mail, MapPin, 
-  Download, Printer, RefreshCw, Send, ChevronRight, Info
+  Download, Printer, RefreshCw, Send, ChevronRight, Info,
+  Lock, Unlock, MessageSquare, Share2, Loader2, RotateCcw
 } from 'lucide-react';
 
 const CATEGORY_TABS = [
@@ -33,6 +34,7 @@ export const GetQuotePage: React.FC = () => {
 
   // UI state
   const [activeTab, setActiveTab] = useState<typeof CATEGORY_TABS[number]>('All Materials');
+  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
   const [showInquiryModal, setShowInquiryModal] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionSuccess, setSubmissionSuccess] = useState<boolean>(false);
@@ -106,6 +108,7 @@ export const GetQuotePage: React.FC = () => {
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!clientName || !clientPhone) return;
     setIsSubmitting(true);
 
     const generatedRef = `DSQ-EST-${Date.now().toString().slice(-6)}`;
@@ -119,7 +122,7 @@ export const GetQuotePage: React.FC = () => {
     const payload = {
       name: clientName,
       phone: clientPhone,
-      email: clientEmail || `${clientPhone}@inquiry.dsquare`,
+      email: clientEmail || `${clientPhone.replace(/\D/g, '') || Date.now()}@inquiry.dsquare`,
       interest: `${projectType.toUpperCase()} - ${area} sq.ft (${floors})`,
       budget: estimatedTotalCost,
       message: `[QUOTE ENQUIRY ${generatedRef}] Built-Up Area: ${area} Sq.Ft | Type: ${projectType} | Floors: ${floors} | Estimated Cost: ₹${estimatedTotalCost.toLocaleString('en-IN')} (₹${effectiveRate}/sq.ft) | Location: ${clientLocation} | Client Notes: ${notes || 'None'} || CUSTOM MATERIALS SELECTED: ${formattedSpecs}`
@@ -133,21 +136,54 @@ export const GetQuotePage: React.FC = () => {
         },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (data.success || data.data) {
-        setSubmissionSuccess(true);
-      } else {
-        setSubmissionSuccess(true);
-      }
+      await res.json();
     } catch (err) {
-      setSubmissionSuccess(true);
+      // Proceed gracefully even if network is offline
     } finally {
       setIsSubmitting(false);
+      setIsUnlocked(true);
+      setSubmissionSuccess(true);
     }
   };
 
+  const handleWhatsAppShare = () => {
+    const specsList = MATERIAL_SPECS.map(
+      spec => `• *${spec.name}:* ${selectedMaterials[spec.id] || spec.defaultOption}`
+    ).slice(0, 9).join('\n');
+
+    const msg = `*D SQUARE INFRAZONE - TURN-KEY QUOTATION*
+📋 *Quotation Ref:* ${quoteReference || `DSQ-EST-${Date.now().toString().slice(-6)}`}
+👤 *Client Name:* ${clientName || 'Valued Client'}
+📱 *Phone:* ${clientPhone || 'Direct'}
+📍 *Site Location:* ${clientLocation}
+
+🏠 *PROJECT SPECIFICATIONS:*
+• *Category:* ${projectType.toUpperCase()}
+• *Built-Up Area:* ${area.toLocaleString()} Sq. Ft.
+• *Structure:* ${floors}
+• *Quality Package:* ${packageGrade.toUpperCase()}
+• *Estimated Timeline:* ~${estimatedTimelineWeeks} Weeks
+
+💰 *TURN-KEY COST ESTIMATE:*
+• *Total Estimated Cost:* ₹${estimatedTotalCost.toLocaleString('en-IN')}
+• *Rate per Sq. Ft.:* ₹${effectiveRate.toLocaleString('en-IN')} / sq.ft
+(Includes RCC casting, branded materials, supervision & turn-key labor)
+
+🏗️ *SELECTED BRANDED MATERIALS:*
+${specsList}
+...and more 15 customized specifications.
+
+🏢 *D Square Infrazone*
+Creating Dreams With Beams
+📞 Contact: +91 94433 66789
+🌐 Website: https://dsquareinfrazone.in`;
+
+    const encoded = encodeURIComponent(msg);
+    window.open(`https://api.whatsapp.com/send?text=${encoded}`, '_blank');
+  };
+
   return (
-    <div className="pt-8 pb-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fade-in">
+    <div className="pt-8 pb-36 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 animate-fade-in">
       {/* Header Banner */}
       <div className="text-center max-w-3xl mx-auto mb-12">
         <div className="inline-flex items-center gap-2 bg-brand-primary/10 border border-brand-primary/20 text-brand-primary px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-4">
@@ -165,9 +201,9 @@ export const GetQuotePage: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Scope & Materials Selector (8 cols) */}
-        <div className="lg:col-span-8 space-y-8">
+      {/* Main Form Container */}
+      <div className="max-w-4xl mx-auto space-y-8">
+        <div className="space-y-8">
           
           {/* Section 1: Project Parameters */}
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm space-y-6">
@@ -411,137 +447,116 @@ export const GetQuotePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column: Live Summary & Action Card (4 cols) */}
-        <div className="lg:col-span-4 sticky top-28 space-y-6">
-          <div className="bg-gradient-to-br from-brand-900 to-brand-950 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-brand-800 space-y-6">
-            <div>
-              <div className="inline-flex items-center gap-2 bg-brand-accent/20 border border-brand-accent/30 text-red-300 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider mb-2">
-                Live Turn-Key Estimate
+          {/* Trust Guarantees Banner */}
+          <div className="grid sm:grid-cols-3 gap-4 pt-2">
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex items-start gap-3 shadow-sm">
+              <div className="p-2.5 bg-brand-primary/10 text-brand-primary rounded-xl shrink-0">
+                <Shield size={20} className="text-brand-accent" />
               </div>
-              <h3 className="text-xl font-black">Estimated Cost Summary</h3>
-              <p className="text-xs text-slate-300 mt-1">Based on {area.toLocaleString()} sq.ft built-up area</p>
-            </div>
-
-            {/* Total Figure */}
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15 text-center">
-              <span className="block text-[11px] text-slate-300 uppercase font-extrabold tracking-wider mb-1">
-                Total Estimated Cost
-              </span>
-              <div className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                ₹{estimatedTotalCost.toLocaleString('en-IN')}
-              </div>
-              <span className="block text-xs font-bold text-brand-accent mt-1">
-                ≈ ₹{effectiveRate.toLocaleString('en-IN')} / Sq. Ft.
-              </span>
-              <span className="block text-[10px] text-slate-400 mt-2">
-                (Includes RCC casting, branded materials, supervision & turn-key labor)
-              </span>
-            </div>
-
-            {/* Project Specs Quick List */}
-            <div className="space-y-2.5 text-xs font-semibold border-y border-white/10 py-4">
-              <div className="flex justify-between text-slate-300">
-                <span>Project Type:</span>
-                <span className="text-white font-bold capitalize">{projectType}</span>
-              </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Built-Up Area:</span>
-                <span className="text-white font-bold">{area.toLocaleString()} Sq. Ft.</span>
-              </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Structure Height:</span>
-                <span className="text-white font-bold">{floors}</span>
-              </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Finish Quality:</span>
-                <span className="text-brand-accent font-bold uppercase">{packageGrade}</span>
-              </div>
-              <div className="flex justify-between text-slate-300">
-                <span>Estimated Completion:</span>
-                <span className="text-white font-bold">~{estimatedTimelineWeeks} Weeks</span>
+              <div>
+                <h4 className="font-extrabold text-xs text-brand-900 uppercase tracking-wider">No Hidden Extras</h4>
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">The price quoted is the price executed. Zero surprise costs.</p>
               </div>
             </div>
 
-            {/* Approximate Cost Distribution */}
-            <div className="space-y-2 pt-1">
-              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-                Approximate Item Distribution:
-              </span>
-              <div className="space-y-1.5 text-xs text-slate-300 font-medium">
-                <div className="flex justify-between">
-                  <span>Civil & Foundation (Cement, Sand, Steel):</span>
-                  <span className="text-white font-bold">₹{(costBreakdown.civilStructure / 100000).toFixed(2)} L</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Tiles, Sanitary & Bathrooms:</span>
-                  <span className="text-white font-bold">₹{(costBreakdown.finishesAndTiles / 100000).toFixed(2)} L</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Doors, Windows & Fabrication:</span>
-                  <span className="text-white font-bold">₹{(costBreakdown.doorsAndWindows / 100000).toFixed(2)} L</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Electrical, Conduits & Plumbing:</span>
-                  <span className="text-white font-bold">₹{(costBreakdown.electricalPlumbing / 100000).toFixed(2)} L</span>
-                </div>
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex items-start gap-3 shadow-sm">
+              <div className="p-2.5 bg-brand-primary/10 text-brand-primary rounded-xl shrink-0">
+                <CheckCircle2 size={20} className="text-brand-primary" />
+              </div>
+              <div>
+                <h4 className="font-extrabold text-xs text-brand-900 uppercase tracking-wider">Brand Validation</h4>
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">Inspect manufacturer barcodes and delivery receipts in your portal.</p>
               </div>
             </div>
 
-            {/* Submit CTA */}
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={() => setShowInquiryModal(true)}
-                className="w-full bg-brand-accent hover:bg-red-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg shadow-brand-accent/30 transition-all flex items-center justify-center gap-2 hover:-translate-y-0.5 active:translate-y-0 text-sm"
-              >
-                Send Official Quote Request <ArrowRight size={18} />
-              </button>
-              <p className="text-center text-[10px] text-slate-400 mt-2">
-                Free site inspection & soil bearing audit included with quote
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 flex items-start gap-3 shadow-sm">
+              <div className="p-2.5 bg-brand-primary/10 text-brand-primary rounded-xl shrink-0">
+                <Layers size={20} className="text-brand-primary" />
+              </div>
+              <div>
+                <h4 className="font-extrabold text-xs text-brand-900 uppercase tracking-wider">Stage-Wise Payments</h4>
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">Pay stage by stage only after civil engineers verify casting milestones.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* In-Page Action Card */}
+          <div className="bg-gradient-to-r from-brand-900 via-brand-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl border border-brand-800">
+            <div className="space-y-1.5 text-center sm:text-left">
+              <div className="inline-flex items-center gap-1.5 text-brand-accent text-xs font-extrabold uppercase tracking-wider">
+                <Sparkles size={14} /> Turn-Key Estimation Ready
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black tracking-tight">
+                Get Your Customized Turn-Key Quote
+              </h3>
+              <p className="text-xs text-slate-300">
+                Configured for <strong className="text-white capitalize">{projectType}</strong> • <strong>{area.toLocaleString()} Sq. Ft.</strong> • <strong>{floors}</strong> • <strong>{packageGrade.toUpperCase()} Quality</strong>
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowInquiryModal(true)}
+              className="w-full sm:w-auto shrink-0 bg-brand-accent hover:bg-red-700 text-white font-black py-4 px-8 rounded-2xl shadow-xl shadow-brand-accent/40 transition-all flex items-center justify-center gap-2.5 text-sm uppercase tracking-wider hover:-translate-y-0.5 active:translate-y-0"
+            >
+              <Calculator size={18} /> Get Instant Quote <ArrowRight size={18} />
+            </button>
+          </div>
+        </div>
+
+      {/* Floating Bottom Action Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-brand-900/95 backdrop-blur-md border-t border-brand-800 text-white shadow-2xl px-4 py-3 sm:py-3.5">
+        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="hidden sm:flex p-2.5 bg-brand-primary/30 text-brand-primary rounded-xl shrink-0">
+              <Building2 size={20} className="text-white" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-white text-xs sm:text-sm capitalize truncate">
+                  {projectType} Project
+                </span>
+                <span className="text-[10px] bg-brand-accent/30 text-red-200 font-bold px-2 py-0.5 rounded-full uppercase shrink-0">
+                  {packageGrade}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300 truncate">
+                {area.toLocaleString()} Sq. Ft. • {floors} • 15 custom materials
               </p>
             </div>
           </div>
 
-          {/* Trust Guarantees */}
-          <div className="bg-slate-50 border border-slate-200/80 rounded-3xl p-6 space-y-3">
-            <h4 className="text-xs font-extrabold text-brand-900 uppercase tracking-wider flex items-center gap-1.5">
-              <Shield size={16} className="text-brand-accent" /> Why D Square Construction Quotes?
-            </h4>
-            <ul className="space-y-2 text-xs text-slate-600 font-medium">
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-brand-primary shrink-0 mt-0.5" />
-                <span><strong>No Hidden Extras:</strong> The price quoted is the price executed.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-brand-primary shrink-0 mt-0.5" />
-                <span><strong>Brand Validation:</strong> You inspect barcodes and dispatch slips in portal.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle2 size={14} className="text-brand-primary shrink-0 mt-0.5" />
-                <span><strong>Stage-Wise Payments:</strong> Pay only after milestone verification.</span>
-              </li>
-            </ul>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowInquiryModal(true)}
+            className="shrink-0 bg-brand-accent hover:bg-red-700 text-white font-black px-5 sm:px-7 py-3 rounded-xl shadow-lg shadow-brand-accent/40 transition-all flex items-center gap-2 text-xs sm:text-sm uppercase tracking-wider hover:-translate-y-0.5 active:translate-y-0"
+          >
+            <Calculator size={16} />
+            <span>Get Quote</span>
+            <ArrowRight size={16} />
+          </button>
         </div>
       </div>
 
-      {/* Inquiry & Download Modal */}
+      {/* Inquiry & Quotation Reveal Modal Popup */}
       {showInquiryModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 sm:p-8 animate-scale-up border border-slate-100 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 sm:p-8 animate-scale-up border border-slate-100 max-h-[92vh] overflow-y-auto">
             {!submissionSuccess ? (
               <form onSubmit={handleLeadSubmit} className="space-y-4">
                 <div className="flex justify-between items-start border-b border-slate-100 pb-4">
                   <div>
-                    <h3 className="text-2xl font-black text-brand-900">Lock In Your Quote</h3>
+                    <div className="inline-flex items-center gap-1.5 text-brand-accent text-xs font-extrabold uppercase tracking-wider mb-1">
+                      <Sparkles size={14} /> Instant Turn-Key Quotation
+                    </div>
+                    <h3 className="text-2xl font-black text-brand-900">Unlock Your Quote</h3>
                     <p className="text-xs text-slate-500 mt-1">
-                      Our structural managers will review your material preferences and schedule a layout audit.
+                      Fill in your details below to instantly view your calculated quotation, cost breakdown & download voucher.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowInquiryModal(false)}
-                    className="text-slate-400 hover:text-slate-600 font-bold text-sm"
+                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg text-lg font-bold"
                   >
                     ✕
                   </button>
@@ -549,18 +564,16 @@ export const GetQuotePage: React.FC = () => {
 
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs flex justify-between items-center">
                   <div>
-                    <p className="font-bold text-brand-900">{projectType.toUpperCase()} ({area} Sq.Ft)</p>
-                    <p className="text-slate-500 font-medium">{packageGrade.toUpperCase()} grade with custom materials</p>
+                    <p className="font-extrabold text-brand-900 capitalize">{projectType} Project ({area.toLocaleString()} Sq.Ft)</p>
+                    <p className="text-slate-500 font-medium">{floors} • {packageGrade.toUpperCase()} Quality</p>
                   </div>
-                  <div className="text-right">
-                    <span className="text-base font-black text-brand-primary">
-                      ₹{estimatedTotalCost.toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                  <span className="bg-brand-primary/10 text-brand-primary font-bold px-2.5 py-1 rounded-lg text-[11px]">
+                    15 Materials Selected
+                  </span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Full Name *</label>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Your Full Name *</label>
                   <input
                     type="text"
                     required
@@ -571,9 +584,9 @@ export const GetQuotePage: React.FC = () => {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Mobile Number *</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Mobile Number *</label>
                     <input
                       type="tel"
                       required
@@ -584,37 +597,25 @@ export const GetQuotePage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Site Location *</label>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Email Address</label>
                     <input
-                      type="text"
-                      required
-                      value={clientLocation}
-                      onChange={e => setClientLocation(e.target.value)}
-                      placeholder="e.g. Solar, Erode"
+                      type="email"
+                      value={clientEmail}
+                      onChange={e => setClientEmail(e.target.value)}
+                      placeholder="karthik@example.com"
                       className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Email Address</label>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">Site Location / City</label>
                   <input
-                    type="email"
-                    value={clientEmail}
-                    onChange={e => setClientEmail(e.target.value)}
-                    placeholder="karthik@example.com"
+                    type="text"
+                    value={clientLocation}
+                    onChange={e => setClientLocation(e.target.value)}
+                    placeholder="e.g. Solar, Erode"
                     className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Special Requirements or Plot Dimensions</label>
-                  <textarea
-                    rows={2}
-                    value={notes}
-                    onChange={e => setNotes(e.target.value)}
-                    placeholder="e.g. Plot size 30x40, need vastu-compliant north facing entrance..."
-                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold outline-none focus:border-brand-primary resize-none"
                   />
                 </div>
 
@@ -622,68 +623,253 @@ export const GetQuotePage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowInquiryModal(false)}
-                    className="w-1/3 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 text-sm"
+                    className="w-1/3 py-3 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 text-xs uppercase"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-2/3 bg-brand-primary hover:bg-brand-900 text-white font-extrabold py-3 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 text-sm disabled:opacity-75"
+                    className="w-2/3 bg-brand-accent hover:bg-red-700 text-white font-extrabold py-3.5 rounded-xl transition-all shadow-lg shadow-brand-accent/30 flex items-center justify-center gap-2 text-xs uppercase tracking-wider disabled:opacity-75"
                   >
-                    {isSubmitting ? 'Submitting Quote...' : 'Confirm & Request Site Visit'} <Send size={16} />
+                    {isSubmitting ? (
+                      <><Loader2 size={16} className="animate-spin" /> Calculating Estimate...</>
+                    ) : (
+                      <><Calculator size={16} /> View Instant Quotation <ArrowRight size={16} /></>
+                    )}
                   </button>
                 </div>
+                <p className="text-[11px] text-slate-400 text-center">
+                  🔒 Instant reveal • Free site audit & quotation included
+                </p>
               </form>
             ) : (
-              <div className="text-center py-6 space-y-5">
-                <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto shadow-inner">
-                  <Check size={32} strokeWidth={3} />
-                </div>
-                <div>
-                  <h3 className="text-2xl font-black text-brand-900">Quotation Submitted!</h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Your reference number is <strong className="text-brand-primary font-mono">{quoteReference}</strong>
-                  </p>
+              <div className="space-y-5 animate-scale-up">
+                <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                      <CheckCircle2 size={20} />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-black text-brand-900">Official Turn-Key Estimate</h3>
+                      <p className="text-xs text-slate-500">Prepared for <strong className="text-slate-800">{clientName}</strong> ({clientPhone})</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowInquiryModal(false)}
+                    className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg text-lg font-bold"
+                  >
+                    ✕
+                  </button>
                 </div>
 
-                <div className="bg-slate-50 rounded-2xl p-4 text-left border border-slate-200 text-xs space-y-2">
-                  <p className="font-bold text-slate-800">Quotation Summary for {clientName}:</p>
-                  <div className="grid grid-cols-2 gap-2 text-slate-600">
-                    <div>Area: <strong>{area} Sq. Ft.</strong></div>
-                    <div>Est. Rate: <strong>₹{effectiveRate}/sq.ft</strong></div>
-                    <div>Est. Cost: <strong>₹{estimatedTotalCost.toLocaleString('en-IN')}</strong></div>
-                    <div>Location: <strong>{clientLocation}</strong></div>
+                {/* Main Cost Display Box */}
+                <div className="bg-gradient-to-br from-brand-900 to-brand-950 text-white p-5 rounded-2xl shadow-xl text-center space-y-1">
+                  <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
+                    Total Estimated Construction Cost
+                  </span>
+                  <div className="text-3xl sm:text-4xl font-black text-white tracking-tight py-1">
+                    ₹{estimatedTotalCost.toLocaleString('en-IN')}
+                  </div>
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold text-brand-accent">
+                    <span>≈ ₹{effectiveRate.toLocaleString('en-IN')} / Sq. Ft.</span>
+                    <span>•</span>
+                    <span className="text-slate-300">~{estimatedTimelineWeeks} Weeks Timeline</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 pt-1">
+                    (Includes RCC casting, branded materials, supervision & turn-key labor)
+                  </p>
+                  {quoteReference && (
+                    <div className="inline-block bg-white/10 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded text-slate-300 mt-2">
+                      Ref: {quoteReference}
+                    </div>
+                  )}
+                </div>
+
+                {/* Itemized Cost Breakdown */}
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-2 text-xs">
+                  <span className="font-extrabold text-slate-800 uppercase tracking-wider text-[11px] block">
+                    Itemized Cost Distribution:
+                  </span>
+                  <div className="space-y-1.5 text-slate-600 font-medium">
+                    <div className="flex justify-between">
+                      <span>Civil & Foundation (Cement, Sand, Rebars):</span>
+                      <strong className="text-brand-900">₹{(costBreakdown.civilStructure / 100000).toFixed(2)} Lakhs</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Tiles, Sanitaryware & Bathrooms:</span>
+                      <strong className="text-brand-900">₹{(costBreakdown.finishesAndTiles / 100000).toFixed(2)} Lakhs</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Doors, Windows & Fabrication:</span>
+                      <strong className="text-brand-900">₹{(costBreakdown.doorsAndWindows / 100000).toFixed(2)} Lakhs</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Electrical Wiring & Plumbing Conduits:</span>
+                      <strong className="text-brand-900">₹{(costBreakdown.electricalPlumbing / 100000).toFixed(2)} Lakhs</strong>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Site Supervision & Quality Assurance:</span>
+                      <strong className="text-brand-900">₹{(costBreakdown.supervisionAndQuality / 100000).toFixed(2)} Lakhs</strong>
+                    </div>
                   </div>
                   <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
-                    Custom materials (Cement: {selectedMaterials.cement}, Steel: {selectedMaterials.tmtRebars}, Sand: {selectedMaterials.sand}, Tiles: {selectedMaterials.tiles}, Doors: {selectedMaterials.maindoor}) recorded.
+                    Selected Specs: Cement: <strong>{selectedMaterials.cement}</strong> • Steel: <strong>{selectedMaterials.tmtRebars}</strong> • Sand: <strong>{selectedMaterials.sand}</strong> • Tiles: <strong>{selectedMaterials.tiles}</strong> • Main Door: <strong>{selectedMaterials.maindoor}</strong>
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-2">
+                {/* Action Buttons: WhatsApp Share + Download/Print */}
+                <div className="space-y-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => window.print()}
-                    className="flex-1 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold hover:bg-slate-100 text-xs flex items-center justify-center gap-2"
+                    onClick={handleWhatsAppShare}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg shadow-emerald-900/20 transition-all flex items-center justify-center gap-2 text-xs uppercase tracking-wider hover:-translate-y-0.5 active:translate-y-0"
                   >
-                    <Printer size={16} /> Print / Save PDF
+                    <MessageSquare size={17} /> Share Quote on WhatsApp
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowInquiryModal(false);
-                      setSubmissionSuccess(false);
-                    }}
-                    className="flex-1 bg-brand-primary text-white font-bold py-3 px-4 rounded-xl hover:bg-brand-900 text-xs"
-                  >
-                    Done
-                  </button>
+
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="flex-1 py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-100 text-xs flex items-center justify-center gap-2"
+                    >
+                      <Printer size={16} /> Download / Print PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowInquiryModal(false);
+                        setSubmissionSuccess(false);
+                      }}
+                      className="flex-1 bg-brand-primary text-white font-bold py-3 px-4 rounded-xl hover:bg-brand-900 text-xs"
+                    >
+                      Done / Close
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
       )}
+
+      {/* Dedicated Printable Quotation Voucher (Visible only on window.print()) */}
+      <div className="hidden print:block fixed inset-0 bg-white text-slate-900 p-8 z-[9999] text-xs font-sans">
+        {/* Print Header */}
+        <div className="border-b-2 border-brand-primary pb-4 flex justify-between items-start">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-8 h-8 border-2 border-red-600 rounded flex items-center justify-center font-black text-red-600 text-lg leading-none">
+                D²
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-brand-900 leading-none">D SQUARE INFRAZONE</h1>
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Turn-Key Civil Engineers & Builders</p>
+              </div>
+            </div>
+            <p className="text-[10px] text-slate-600">Solar, Erode, Tamil Nadu | +91 94433 66789 | dsquareinfrazone.in</p>
+          </div>
+          <div className="text-right">
+            <span className="inline-block bg-slate-900 text-white font-mono font-bold text-xs px-2.5 py-1 rounded">
+              {quoteReference || 'DSQ-ESTIMATE-PRINT'}
+            </span>
+            <p className="text-[10px] text-slate-500 mt-1">Date: {new Date().toLocaleDateString('en-IN')}</p>
+          </div>
+        </div>
+
+        {/* Client & Project Specs */}
+        <div className="grid grid-cols-2 gap-4 py-4 border-b border-slate-200">
+          <div className="space-y-1">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Client Information</p>
+            <p className="font-extrabold text-sm text-slate-900">{clientName || 'Valued Client'}</p>
+            <p className="text-slate-600">Phone: {clientPhone || 'N/A'}</p>
+            <p className="text-slate-600">Email: {clientEmail || 'N/A'}</p>
+            <p className="text-slate-600">Site Location: {clientLocation || 'Erode'}</p>
+          </div>
+          <div className="space-y-1 text-right">
+            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Project Specification</p>
+            <p className="font-extrabold text-sm text-slate-900 capitalize">{projectType} Construction</p>
+            <p className="text-slate-600">Built-Up Area: <strong>{area.toLocaleString()} Sq. Ft.</strong></p>
+            <p className="text-slate-600">Structure Height: <strong>{floors}</strong></p>
+            <p className="text-slate-600">Package Grade: <strong className="uppercase">{packageGrade}</strong> (~{estimatedTimelineWeeks} Weeks)</p>
+          </div>
+        </div>
+
+        {/* Material Selections Matrix */}
+        <div className="py-4 border-b border-slate-200">
+          <h2 className="font-black text-xs text-slate-900 uppercase tracking-wider mb-2">
+            Selected Structural & Finishing Materials (15 Key Specifications)
+          </h2>
+          <div className="grid grid-cols-3 gap-2 text-[10px]">
+            {MATERIAL_SPECS.map(item => (
+              <div key={item.id} className="p-1.5 bg-slate-50 rounded border border-slate-200">
+                <span className="font-bold text-slate-500 block">{item.name}:</span>
+                <span className="font-extrabold text-slate-900">{selectedMaterials[item.id] || item.defaultOption}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Pricing & Cost Breakdown */}
+        <div className="py-4 border-b-2 border-slate-300">
+          <h2 className="font-black text-xs text-slate-900 uppercase tracking-wider mb-2">Turn-Key Cost Summary</h2>
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-500 text-[10px]">
+                <th className="py-1">Component</th>
+                <th className="py-1 text-right">Approximate Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <tr>
+                <td className="py-1">Civil & Foundation (Cement, M-Sand, Blue Metals, Rebars)</td>
+                <td className="py-1 text-right font-bold">₹{costBreakdown.civilStructure.toLocaleString('en-IN')}</td>
+              </tr>
+              <tr>
+                <td className="py-1">Tiles, Sanitaryware & Bathrooms</td>
+                <td className="py-1 text-right font-bold">₹{costBreakdown.finishesAndTiles.toLocaleString('en-IN')}</td>
+              </tr>
+              <tr>
+                <td className="py-1">Doors, Windows & Square Rod Fabrication</td>
+                <td className="py-1 text-right font-bold">₹{costBreakdown.doorsAndWindows.toLocaleString('en-IN')}</td>
+              </tr>
+              <tr>
+                <td className="py-1">Electrical Wiring, Switches & Plumbing Conduits</td>
+                <td className="py-1 text-right font-bold">₹{costBreakdown.electricalPlumbing.toLocaleString('en-IN')}</td>
+              </tr>
+              <tr>
+                <td className="py-1">Engineering Supervision, Quality Audits & Site CCTV</td>
+                <td className="py-1 text-right font-bold">₹{costBreakdown.supervisionAndQuality.toLocaleString('en-IN')}</td>
+              </tr>
+              <tr className="border-t-2 border-slate-900 text-sm font-black text-slate-900">
+                <td className="py-2">TOTAL ESTIMATED TURN-KEY COST</td>
+                <td className="py-2 text-right text-brand-primary">
+                  ₹{estimatedTotalCost.toLocaleString('en-IN')}
+                  <span className="block text-[10px] text-slate-500 font-normal">
+                    (₹{effectiveRate.toLocaleString('en-IN')} / Sq. Ft.)
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Turnkey Assurance Footer */}
+        <div className="pt-4 flex justify-between items-end text-[10px] text-slate-500">
+          <div>
+            <p className="font-bold text-slate-700">D Square Quality Guarantees:</p>
+            <p>• Geotechnical SBC Core Soil Test • Total Station Digital Marking</p>
+            <p>• 24/7 CCTV Site Monitoring • Dedicated Client Mobile App Tracking</p>
+          </div>
+          <div className="text-right">
+            <div className="h-10 border-b border-slate-400 w-40 ml-auto mb-1"></div>
+            <p className="font-bold text-slate-800">Authorized Civil Engineer Sign-off</p>
+            <p className="text-[9px]">D Square Infrazone Turnkey Assurance</p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

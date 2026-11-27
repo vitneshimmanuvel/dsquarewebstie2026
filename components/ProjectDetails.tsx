@@ -47,8 +47,11 @@ const ProjectDetails: React.FC = () => {
         
         <div className="flex flex-col md:flex-row gap-6 items-start">
           <img 
-            src={project.thumbnail} 
+            src={project.thumbnail || 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80'} 
             alt={project.name} 
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
+            }}
             className="w-full md:w-48 h-32 object-cover rounded-lg shadow-md"
           />
           <div className="flex-1 w-full">
@@ -122,6 +125,9 @@ const ProjectDetails: React.FC = () => {
                             <div key={idx} className="group relative aspect-square rounded-xl overflow-hidden cursor-pointer shadow-sm hover:shadow-md transition-all">
                                 <img 
                                   src={img} 
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80';
+                                  }}
                                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
                                   alt={`Site ${idx}`} 
                                 />

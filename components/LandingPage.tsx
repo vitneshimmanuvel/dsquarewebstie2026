@@ -24,14 +24,25 @@ const HERO_IMAGES = [
 
 
 interface AdvantageItem {
+  id?: string;
   title: string;
   tag: string;
   desc: string;
   img: string;
-  fallbackImg: string;
-  icon: any;
+  fallbackImg?: string;
+  icon?: any;
+  iconName?: string;
   features: string[];
 }
+
+const ICON_MAP: Record<string, any> = {
+  Layers,
+  Compass,
+  Smartphone,
+  Video,
+  ClipboardCheck,
+  Clock
+};
 
 const ADVANTAGES_DATA: AdvantageItem[] = [
   {
@@ -94,6 +105,16 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
   const navigate = useNavigate();
   const [heroIndex, setHeroIndex] = useState(0);
   const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const [advantages, setAdvantages] = useState<AdvantageItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('dsquare_custom_advantages');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (e) {}
+    return ADVANTAGES_DATA;
+  });
   const [testiIdx, setTestiIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
@@ -122,6 +143,23 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
       }
     };
     fetchActiveTestimonials();
+  }, []);
+
+  // Fetch dynamic advantages from CMS / API
+  useEffect(() => {
+    const fetchAdvantages = async () => {
+      try {
+        const res = await fetch(`${API_BASE}/content/advantages`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+          setAdvantages(data.data);
+          localStorage.setItem('dsquare_custom_advantages', JSON.stringify(data.data));
+        }
+      } catch (err) {
+        // Fallback to local storage or defaults silently
+      }
+    };
+    fetchAdvantages();
   }, []);
 
   const handlePrevTesti = () => {
@@ -209,11 +247,12 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
 
         {/* 6 Advantages Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {ADVANTAGES_DATA.map((item, idx) => {
-            const Icon = item.icon;
+          {advantages.map((item, idx) => {
+            const Icon = (item.iconName && ICON_MAP[item.iconName]) || item.icon || Layers;
+            const fallbackSrc = item.fallbackImg || 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=600&q=80';
             return (
               <div 
-                key={idx}
+                key={item.id || idx}
                 className="bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group"
               >
                 <div>
@@ -223,7 +262,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
                       src={item.img} 
                       alt={item.title} 
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = item.fallbackImg;
+                        (e.target as HTMLImageElement).src = fallbackSrc;
                       }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" 
                     />
@@ -254,7 +293,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onLoginClick }) => {
                 {/* Features Footer Pills */}
                 <div className="p-6 pt-0 border-t border-slate-50">
                   <div className="flex flex-wrap gap-1.5 pt-4">
-                    {item.features.map((feat, fIdx) => (
+                    {(item.features || []).map((feat, fIdx) => (
                       <span 
                         key={fIdx}
                         className="bg-slate-50 border border-slate-200/80 text-slate-700 text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1"
