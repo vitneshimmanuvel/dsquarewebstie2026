@@ -1,9 +1,10 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
 import { User, UserRole } from './types';
 
-export const API_BASE = window.location.hostname === 'localhost' 
-  ? 'http://localhost:5000/api' 
-  : (import.meta.env.VITE_API_BASE_URL || 'https://dsqaubackend-o92a.vercel.app/api');
+export const API_BASE = import.meta.env.VITE_API_BASE_URL 
+  || (window.location.hostname === 'localhost' 
+    ? 'http://localhost:5000/api' 
+    : 'https://d2backend2026nov.vercel.app/api');
 
 
 interface AuthContextType {
